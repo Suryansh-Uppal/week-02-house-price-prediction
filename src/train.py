@@ -7,6 +7,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.compose import ColumnTransformer
 from sklearn.metrics import mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression, Ridge
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -72,6 +73,33 @@ def main():
     })
 
     print(pd.DataFrame(results).round(4))
+
+    # 2) Linear Regression model, 3) Ridge with same processing
+
+    model = {
+        "LinearRegression": LinearRegression(),
+        "Ridge(alpha=10)": Ridge(alpha=10)
+    }
+
+    fitted = {}
+
+    for name, model in model.items():
+        pipe = Pipeline([
+            ("prep", build_preprocessor()),
+            ("model", model),
+        ])
+        pipe.fit(X_train, y_train)
+        val_pred = pipe.predict(X_val)
+
+        results.append({
+            "model": name,
+            "rmse_log": rmse(y_val, val_pred),
+            "r2": r2_score(y_val, val_pred),
+        })
+        fitted[name] = pipe
+
+    print(pd.DataFrame(results).sort_values("rmse_log").round(4))
+
 
     # prep = build_preprocessor()
     # X_ready = prep.fit_transform(X)
