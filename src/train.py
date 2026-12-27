@@ -1,6 +1,10 @@
 from pathlib import Path
 import pandas as pd
 import numpy as np
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.impute import SimpleImputer
+from sklearn.compose import ColumnTransformer
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -30,11 +34,27 @@ def load_data():
 
     return X, y
 
+def build_preprocessor():
+    """Fill missing values scale numbers, one hot encoder category"""
+    numeric_steps = Pipeline([
+        ("impute", SimpleImputer(strategy="median")),
+        ("scale", StandardScaler())
+    ])
+    Categorical_steps = Pipeline([
+        ("impute", SimpleImputer(strategy="most_frequent")),
+        ("onehot", OneHotEncoder(handle_unknown="ignore"))
+    ])
+    return ColumnTransformer([
+        ("num", numeric_steps, NUMERIC_FEATURES),
+        ("cat", Categorical_steps, CATEGORICAL_FEATURES)
+    ])
+
 def main():
     X, y = load_data()
-    print(X.shape, y.shape)
-    print(X.head())
-    print(y.head())
+    prep = build_preprocessor()
+    X_ready = prep.fit_transform(X)
+    print(X_ready.shape)
+    print(prep.get_feature_names_out()[:12])
 
 if __name__ == "__main__":
     main()
