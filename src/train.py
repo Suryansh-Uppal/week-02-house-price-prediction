@@ -5,6 +5,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.impute import SimpleImputer
 from sklearn.compose import ColumnTransformer
+from sklearn.metrics import mean_squared_error, r2_score
+from sklearn.model_selection import train_test_split
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -49,12 +51,32 @@ def build_preprocessor():
         ("cat", Categorical_steps, CATEGORICAL_FEATURES)
     ])
 
+def rmse(y_pred, y_test):
+    return np.sqrt(mean_squared_error(y_test, y_pred))
+
 def main():
     X, y = load_data()
-    prep = build_preprocessor()
-    X_ready = prep.fit_transform(X)
-    print(X_ready.shape)
-    print(prep.get_feature_names_out()[:12])
+
+    X_train, X_val, y_train, y_val = train_test_split(X, y, test_size=0.2, random_state=RANDOM_STATE)
+
+    print("Train:", X_train.shape, "Validation:", X_val.shape)
+
+    results = []
+
+    # 1) Baseline: always predict the median of the TRAINING prices
+    baseline_pred = np.full(len(y_val), y_train.median())
+    results.append({
+        "model": "Median baseline",
+        "rmse_log": rmse(y_val, baseline_pred),
+        "r2": r2_score(y_val, baseline_pred)
+    })
+
+    print(pd.DataFrame(results).round(4))
+
+    # prep = build_preprocessor()
+    # X_ready = prep.fit_transform(X)
+    # print(X_ready.shape)
+    # print(prep.get_feature_names_out()[:12])
 
 if __name__ == "__main__":
     main()
