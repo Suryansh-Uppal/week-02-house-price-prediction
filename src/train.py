@@ -8,6 +8,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.metrics import mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LinearRegression, Ridge
+import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -100,6 +101,43 @@ def main():
 
     print(pd.DataFrame(results).sort_values("rmse_log").round(4))
 
+        # ---------- Residual plot for the best model ----------
+    res_df = pd.DataFrame(results)
+    best_name = (res_df[res_df["model"] != "Median baseline"]
+                 .sort_values("rmse_log").iloc[0]["model"])
+    best_pipe = fitted[best_name]
+
+    val_pred = best_pipe.predict(X_val)
+    residuals = y_val - val_pred
+
+    plt.figure(figsize=(8, 5))
+    plt.scatter(val_pred, residuals, alpha=0.5)
+    plt.axhline(0, color="red", linestyle="--")
+    plt.xlabel("Predicted log(SalePrice)")
+    plt.ylabel("Residual (actual - predicted)")
+    plt.title(f"Residuals on validation set: {best_name}")
+    plt.savefig(FIG_DIR / "07_residuals.png", bbox_inches="tight")
+    plt.close()
+
+    # ---------- Top 10 coefficients (from Ridge: more stable) ----------
+    ridge_pipe = fitted["Ridge(alpha=10)"]
+    names = ridge_pipe.named_steps["prep"].get_feature_names_out()
+    coefs = ridge_pipe.named_steps["model"].coef_
+
+    coef_df = pd.DataFrame({"feature": names, "coef": coefs})
+    coef_df["effect_%"] = (np.exp(coef_df["coef"]) - 1) * 100
+    top10 = coef_df.reindex(coef_df["coef"].abs().sort_values(ascending=False).index).head(10)
+    print("\nTop 10 features by effect on price:")
+    print(top10.round(3).to_string(index=False))
+
+    plt.figure(figsize=(8, 5))
+    top10.sort_values("coef").plot(kind="barh", x="feature", y="effect_%", legend=False, color="steelblue")
+    plt.xlabel("Approx. effect on price (%)")
+    plt.title("Top 10 features (Ridge)")
+    plt.savefig(FIG_DIR / "08_top_coefficients.png", bbox_inches="tight")
+    plt.close()
+
+    print(f"\nFigures saved to {FIG_DIR}")
 
     # prep = build_preprocessor()
     # X_ready = prep.fit_transform(X)
