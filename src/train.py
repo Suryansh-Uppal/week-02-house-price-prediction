@@ -158,6 +158,24 @@ def main():
     joblib.dump(final_pipe, MODEL_DIR / "house_price_model.joblib")
     print(f"Model saved to {MODEL_DIR/ 'house_price_model.joblib'}")
 
+    # ---------- Predicted vs Actual (for README / LinkedIn) ----------
+    actual = np.expm1(y_val)        # convert log prices back to real $
+    predicted = np.expm1(val_pred)
+    best_rmse = res_df.loc[res_df["model"] == best_name, "rmse_log"].iloc[0]
+    best_r2 = res_df.loc[res_df["model"] == best_name, "r2"].iloc[0]
+
+    plt.figure(figsize=(7, 7))
+    plt.scatter(actual, predicted, alpha=0.5, edgecolor="k")
+    lims = [min(actual.min(), predicted.min()), max(actual.max(), predicted.max())]
+    plt.plot(lims, lims, "r--", label="Perfect prediction")
+    plt.xlabel("Actual Sale Price ($)")
+    plt.ylabel("Predicted Sale Price ($)")
+    plt.title(f"House Prices: Predicted vs Actual\n{best_name} | RMSE (log) {best_rmse:.3f} | R² {best_r2:.3f}")
+    plt.legend()
+    plt.grid(alpha=0.3)
+    plt.savefig(FIG_DIR / "09_predicted_vs_actual.png", dpi=200, bbox_inches="tight")
+    plt.close()
+
 
 if __name__ == "__main__":
     main()

@@ -70,7 +70,13 @@ Scores are on a held-out 20% validation set. RMSE on log price measures *relativ
 **Residuals:** Errors are randomly scattered around zero with no funnel shape, so the model performs consistently across price levels. A few houses, mostly at the cheaper end, sold for much less than predicted (the worst at about half the predicted price). These are likely abnormal sales or houses in poor condition, which my 11 features don't capture.
 
 ![Residuals](reports/figures/07_residuals.png)
+---
 
+## 📈 Predicted vs Actual Prices
+
+Each dot is a house from the validation set. The red dashed line shows a perfect prediction, so the closer the dots are to it, the better the model. Most houses sit close to the line, which means the model predicts prices well. The spread grows slightly for very expensive houses, which are harder to predict.
+
+![Predicted vs Actual](reports/figures/09_predicted_vs_actual.png)
 ---
 
 ## Features used
