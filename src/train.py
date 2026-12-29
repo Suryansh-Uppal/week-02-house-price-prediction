@@ -9,10 +9,12 @@ from sklearn.metrics import mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LinearRegression, Ridge
 import matplotlib.pyplot as plt
+import joblib
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 FIG_DIR = ROOT / "reports" / "figures"
+MODEL_DIR = ROOT / "models"
 RANDOM_STATE = 42
 
 NUMERIC_FEATURES = ["OverallQual", "GrLivArea", "GarageCars", "TotalBsmtSF",
@@ -53,8 +55,8 @@ def build_preprocessor():
         ("cat", Categorical_steps, CATEGORICAL_FEATURES)
     ])
 
-def rmse(y_pred, y_test):
-    return np.sqrt(mean_squared_error(y_test, y_pred))
+def rmse(y_true, y_pred):
+    return np.sqrt(mean_squared_error(y_true, y_pred))
 
 def main():
     X, y = load_data()
@@ -73,18 +75,16 @@ def main():
         "r2": r2_score(y_val, baseline_pred)
     })
 
-    print(pd.DataFrame(results).round(4))
-
     # 2) Linear Regression model, 3) Ridge with same processing
 
-    model = {
+    models = {
         "LinearRegression": LinearRegression(),
         "Ridge(alpha=10)": Ridge(alpha=10)
     }
 
     fitted = {}
 
-    for name, model in model.items():
+    for name, model in models.items():
         pipe = Pipeline([
             ("prep", build_preprocessor()),
             ("model", model),
@@ -101,7 +101,10 @@ def main():
 
     print(pd.DataFrame(results).sort_values("rmse_log").round(4))
 
-        # ---------- Residual plot for the best model ----------
+
+
+    # ---------- Residual plot for the best model ----------
+
     res_df = pd.DataFrame(results)
     best_name = (res_df[res_df["model"] != "Median baseline"]
                  .sort_values("rmse_log").iloc[0]["model"])
@@ -120,6 +123,7 @@ def main():
     plt.close()
 
     # ---------- Top 10 coefficients (from Ridge: more stable) ----------
+    
     ridge_pipe = fitted["Ridge(alpha=10)"]
     names = ridge_pipe.named_steps["prep"].get_feature_names_out()
     coefs = ridge_pipe.named_steps["model"].coef_
@@ -139,10 +143,21 @@ def main():
 
     print(f"\nFigures saved to {FIG_DIR}")
 
-    # prep = build_preprocessor()
-    # X_ready = prep.fit_transform(X)
-    # print(X_ready.shape)
-    # print(prep.get_feature_names_out()[:12])
+    # Final model
+
+    final_pipe = Pipeline([
+        ("prep", build_preprocessor()),
+        ("models", LinearRegression() if best_name == "LinearRegression" else Ridge(alpha=10)),
+    ])
+
+    final_pipe.fit(X,y)
+
+    # saved the trained pipeline
+    
+    MODEL_DIR.mkdir(exist_ok=True)
+    joblib.dump(final_pipe, MODEL_DIR / "house_price_model.joblib")
+    print(f"Model saved to {MODEL_DIR/ 'house_price_model.joblib'}")
+
 
 if __name__ == "__main__":
     main()
